@@ -149,7 +149,3 @@ git push -u origin main
 ```
 
 Do not commit `.env` or secrets. Review the code, run the tests and make your own improvements before listing it as your work.
-
-## Learning reference
-
-Rahul Rajat Singh, *Mastering System Design: From Basics to Cracking Interviews*, Section 13, “Design a Ticketing System (BookMyShow).” This project adapts the architectural ideas; the implementation and documentation are separate from the course slides.
