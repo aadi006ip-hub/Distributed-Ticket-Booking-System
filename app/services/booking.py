@@ -69,3 +69,20 @@ def confirmation(bid:UUID,uid:UUID=Depends(user_id)):
     with db() as conn:
         notices=conn.execute('SELECT message,created_at FROM notifications WHERE booking_id=%s',(bid,)).fetchall()
     return {'booking':view(b),'notifications':notices}
+
+@app.get("/bookings")
+def list_bookings(uid: UUID = Depends(user_id)):
+
+    with db() as conn:
+
+        bookings = conn.execute(
+            """
+            SELECT *
+            FROM bookings
+            WHERE user_id = %s
+            ORDER BY expires_at DESC
+            """,
+            (uid,)
+        ).fetchall()
+
+    return [view(booking) for booking in bookings]
