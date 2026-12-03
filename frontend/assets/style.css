@@ -1,0 +1,224 @@
+
+/* Main application */
+
+.stApp {
+    background-color: #0B0F19;
+    color: #F8FAFC;
+}
+
+/* Main content spacing */
+
+.block-container {
+    padding-top: 2rem;
+    padding-bottom: 3rem;
+    max-width: 1300px;
+}
+
+/* Sidebar */
+
+[data-testid="stSidebar"] {
+    background-color: #111827;
+    border-right: 1px solid #293345;
+}
+
+/* Headings */
+
+h1, h2, h3 {
+    font-weight: 700;
+    letter-spacing: -0.5px;
+}
+
+/* Buttons */
+
+.stButton > button {
+    border-radius: 9px;
+    font-weight: 600;
+    transition: all 0.2s ease;
+}
+
+.stButton > button:not(:disabled):hover {
+    border-color: #E50914;
+    transform: translateY(-1px);
+}
+
+/* Metrics */
+
+[data-testid="stMetric"] {
+    background: #161D2B;
+    border: 1px solid #293345;
+    padding: 18px;
+    border-radius: 14px;
+}
+
+[data-testid="stMetricValue"] {
+    font-weight: 700;
+}
+
+/* Hero banner */
+
+.hero-banner {
+    background: linear-gradient(
+        110deg,
+        #410B12,
+        #171E30 60%,
+        #111827
+    );
+    padding: 50px 35px;
+    border-radius: 20px;
+    border: 1px solid #374151;
+    margin-bottom: 25px;
+}
+
+.hero-title {
+    color: white;
+    font-size: 46px;
+    font-weight: 800;
+    line-height: 1.2;
+}
+
+.hero-subtitle {
+    color: #CBD5E1;
+    font-size: 17px;
+    margin-top: 12px;
+}
+
+/* Feature cards */
+
+.feature-card {
+    background-color: #161D2B;
+    border: 1px solid #293345;
+    border-radius: 14px;
+    padding: 22px;
+    min-height: 165px;
+}
+
+.feature-card h3 {
+    color: #F8FAFC;
+    font-size: 20px;
+}
+
+.feature-card p {
+    color: #94A3B8;
+    font-size: 14px;
+}
+
+/* Brand */
+
+.brand-name {
+    font-size: 30px;
+    font-weight: 800;
+    color: #E50914;
+}
+
+/* Footer */
+
+.cinebook-footer {
+    text-align: center;
+    color: #94A3B8;
+    font-size: 13px;
+    padding: 20px;
+    margin-top: 25px;
+}
+
+/* Professional sidebar */
+
+[data-testid="stSidebar"] {
+    background-color: #111827;
+    border-right: 1px solid #293345;
+}
+
+/* CineBook branding */
+
+.brand-name {
+    color: #E50914;
+    font-size: 30px;
+    font-weight: 800;
+    letter-spacing: 1px;
+    margin-bottom: 12px;
+}
+
+/* Sidebar buttons */
+
+[data-testid="stSidebar"] .stButton > button {
+    background: transparent;
+    color: #F8FAFC;
+    border: 1px solid #293345;
+    text-align: left;
+    border-radius: 9px;
+    padding: 10px 15px;
+}
+
+/* Logout hover effect */
+
+[data-testid="stSidebar"] .stButton > button:hover {
+    background-color: #35151D;
+    border-color: #E50914;
+    color: #FFFFFF;
+}
+
+/* Movie poster fallback */
+
+.movie-placeholder {
+    background: linear-gradient(
+        145deg,
+        #410B12,
+        #161D2B,
+        #111827
+    );
+    min-height: 340px;
+    border-radius: 12px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    padding: 20px;
+}
+
+/* Movie poster styling */
+
+[data-testid="stImage"] img {
+    border-radius: 12px;
+    aspect-ratio: 2 / 3;
+    object-fit: cover;
+}
+
+/* Movie and show cards */
+
+[data-testid="stVerticalBlockBorderWrapper"] {
+    border-radius: 14px;
+}
+
+/* Primary buttons */
+
+button[kind="primary"] {
+    background-color: #E50914;
+    border-color: #E50914;
+    color: white;
+}
+
+button[kind="primary"]:not(:disabled):hover {
+    background-color: #B20710;
+    border-color: #B20710;
+}
+
+/* Cinema screen */
+
+.cinema-screen {
+    width: 85%;
+    height: 25px;
+    margin: 20px auto 5px auto;
+    border-top: 6px solid #94A3B8;
+    border-radius: 50% 50% 0 0;
+    box-shadow: 0 -12px 25px rgba(148, 163, 184, 0.15);
+}
+
+/* Screen direction label */
+
+.screen-label {
+    text-align: center;
+    font-size: 12px;
+    letter-spacing: 3px;
+    color: #94A3B8;
+    margin-bottom: 30px;
+}

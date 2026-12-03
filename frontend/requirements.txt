@@ -3,3 +3,5 @@ requests
 reportlab
 qrcode[pil]
 streamlit-autorefresh
+streamlit-option-menu
+tzdata

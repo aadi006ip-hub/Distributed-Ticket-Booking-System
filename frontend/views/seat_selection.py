@@ -1,8 +1,10 @@
-from views.payment import show_payment, show_ticket
+
 import streamlit as st
 import requests
 import uuid
-import re
+
+from views.payment import show_payment, show_ticket
+from utils.seat_layout import render_seat_layout
 
 from api_client import (
     get_seats,
@@ -12,15 +14,9 @@ from api_client import (
 )
 
 
-def seat_sort_key(seat_id):
-
-    match = re.match(r"([A-Za-z]+)(\d+)", seat_id)
-
-    if match:
-        return match.group(1), int(match.group(2))
-
-    return seat_id, 0
-
+# =====================================
+# SEAT SELECTION
+# =====================================
 
 def show_seat_selection(show):
 
@@ -29,15 +25,20 @@ def show_seat_selection(show):
     token = st.session_state.token
 
     st.divider()
+
     st.header("🎟️ Select Your Seats")
 
     st.subheader(event["name"])
+
     st.caption(
         f"{event.get('venue', 'Cinema')} | "
         f"Show ID: {show_id}"
     )
 
-    # Initialize state
+    # =================================
+    # INITIALIZE SESSION STATE
+    # =================================
+
     if "selected_seats" not in st.session_state:
         st.session_state.selected_seats = []
 
@@ -45,36 +46,53 @@ def show_seat_selection(show):
         st.session_state.booking = None
 
     if "reservation_key" not in st.session_state:
-        st.session_state.reservation_key = str(uuid.uuid4())
+        st.session_state.reservation_key = str(
+            uuid.uuid4()
+        )
 
-    # If user already has a reservation
+    # Display existing reservation
+
     if st.session_state.booking:
+
         display_reservation()
         return
 
-    # Refresh availability
+    # =================================
+    # REFRESH SEAT AVAILABILITY
+    # =================================
+
     st.button(
         "🔄 Refresh Seat Availability",
         key="refresh_seats"
     )
 
+    # Fetch seats from backend
+
     try:
+
         seats = get_seats(show_id)
 
     except requests.RequestException as e:
+
         st.error(f"Unable to load seats: {e}")
         return
 
     if not seats:
-        st.warning("No seats available for this show.")
+
+        st.warning(
+            "No seats available for this show."
+        )
         return
+
+    # =================================
+    # VALIDATE SELECTED SEATS
+    # =================================
 
     seat_map = {
         seat["seat_id"]: seat
         for seat in seats
     }
 
-    # Remove selections which are no longer available
     valid_selection = [
         seat_id
         for seat_id in st.session_state.selected_seats
@@ -83,20 +101,30 @@ def show_seat_selection(show):
     ]
 
     if valid_selection != st.session_state.selected_seats:
-        st.session_state.selected_seats = valid_selection
-        st.session_state.reservation_key = str(uuid.uuid4())
 
-    # Seat statistics
+        st.session_state.selected_seats = valid_selection
+
+        st.session_state.reservation_key = str(
+            uuid.uuid4()
+        )
+
+    # =================================
+    # SEAT STATISTICS
+    # =================================
+
     available = sum(
-        s["status"] == "AVAILABLE" for s in seats
+        s["status"] == "AVAILABLE"
+        for s in seats
     )
 
     locked = sum(
-        s["status"] == "LOCKED" for s in seats
+        s["status"] == "LOCKED"
+        for s in seats
     )
 
     booked = sum(
-        s["status"] == "BOOKED" for s in seats
+        s["status"] == "BOOKED"
+        for s in seats
     )
 
     col1, col2, col3 = st.columns(3)
@@ -107,133 +135,43 @@ def show_seat_selection(show):
 
     st.divider()
 
-    # Theatre screen
-    st.markdown("""
-        <div style="
-            text-align: center;
-            background: #64748b;
-            padding: 10px;
-            border-radius: 50% 50% 5px 5px;
-            color: white;
-            margin: 20px 30px;
-        ">
-            SCREEN
-        </div>
-    """, unsafe_allow_html=True)
+    # =================================
+    # NEW PROFESSIONAL SEAT LAYOUT
+    # =================================
 
-    st.markdown(
-        "🟢 Available &nbsp; "
-        "🟠 Selected &nbsp; "
-        "🔒 Reserved &nbsp; "
-        "🔴 Booked"
+    selected, total_cents = render_seat_layout(
+        seats,
+        show_id
     )
 
-    # Group seats by theatre row
-    rows = {}
+    # =================================
+    # IDEMPOTENCY KEY MANAGEMENT
+    # =================================
 
-    for seat in sorted(
-        seats,
-        key=lambda s: seat_sort_key(s["seat_id"])
-    ):
+    current_selection = (
+        show_id,
+        tuple(sorted(selected))
+    )
 
-        seat_id = seat["seat_id"]
+    previous_selection = st.session_state.get(
+        "previous_reservation_selection"
+    )
 
-        row = re.sub(r"\d+$", "", seat_id)
+    if current_selection != previous_selection:
 
-        rows.setdefault(row, []).append(seat)
+        st.session_state.reservation_key = str(
+            uuid.uuid4()
+        )
 
-    # Display seat buttons
-    for row_name, row_seats in rows.items():
-
-        columns = st.columns(len(row_seats) + 1)
-
-        columns[0].markdown(f"**{row_name}**")
-
-        for index, seat in enumerate(row_seats):
-
-            seat_id = seat["seat_id"]
-            status = seat["status"]
-
-            is_selected = (
-                seat_id in st.session_state.selected_seats
-            )
-
-            if status == "BOOKED":
-                label = f"🔴 {seat_id}"
-
-            elif status == "LOCKED":
-                label = f"🔒 {seat_id}"
-
-            elif is_selected:
-                label = f"🟠 {seat_id}"
-
-            else:
-                label = f"🟢 {seat_id}"
-
-            clicked = columns[index + 1].button(
-                label,
-                key=f"seat_{show_id}_{seat_id}",
-                disabled=status != "AVAILABLE",
-                type="primary" if is_selected else "secondary",
-                use_container_width=True
-            )
-
-            if clicked:
-
-                if is_selected:
-                    st.session_state.selected_seats.remove(
-                        seat_id
-                    )
-
-                elif len(
-                    st.session_state.selected_seats
-                ) < 8:
-
-                    st.session_state.selected_seats.append(
-                        seat_id
-                    )
-
-                else:
-                    st.warning(
-                        "Maximum 8 seats per booking."
-                    )
-                    continue
-
-                st.session_state.reservation_key = str(
-                    uuid.uuid4()
-                )
-
-                st.rerun()
+        st.session_state.previous_reservation_selection = (
+            current_selection
+        )
 
     st.divider()
 
-    # Booking summary
-    selected = st.session_state.selected_seats
-
-    total_cents = sum(
-        seat_map[seat_id]["price_cents"]
-        for seat_id in selected
-    )
-
-    col1, col2 = st.columns(2)
-
-    with col1:
-
-        st.subheader("Booking Summary")
-
-        st.write(
-            "Selected Seats:",
-            ", ".join(selected) if selected else "None"
-        )
-
-        st.write("Number of Tickets:", len(selected))
-
-    with col2:
-
-        st.metric(
-            "Total Amount",
-            f"₹{total_cents / 100:,.2f}"
-        )
+    # =================================
+    # BOOKING ACTION
+    # =================================
 
     if st.button(
         "Reserve Selected Seats",
@@ -243,6 +181,7 @@ def show_seat_selection(show):
     ):
 
         try:
+
             response = reserve_seats(
                 show_id,
                 selected,
@@ -250,13 +189,24 @@ def show_seat_selection(show):
                 st.session_state.reservation_key
             )
 
+            # Reservation successful
+
             if response.status_code == 201:
 
-                st.session_state.booking = response.json()
+                st.session_state.booking = (
+                    response.json()
+                )
 
                 st.session_state.selected_seats = []
 
+                st.session_state.pop(
+                    "previous_reservation_selection",
+                    None
+                )
+
                 st.rerun()
+
+            # Seat already reserved or booked
 
             elif response.status_code == 409:
 
@@ -264,6 +214,8 @@ def show_seat_selection(show):
                     "One or more seats are no longer "
                     "available. Refresh and try again."
                 )
+
+            # Unauthorized user
 
             elif response.status_code == 401:
 
@@ -273,6 +225,7 @@ def show_seat_selection(show):
                 )
 
             else:
+
                 st.error(response.text)
 
         except requests.RequestException as e:
@@ -283,38 +236,70 @@ def show_seat_selection(show):
             )
 
 
+# =====================================
+# DISPLAY EXISTING RESERVATION
+# =====================================
+
 def display_reservation():
 
     booking = st.session_state.booking
     token = st.session_state.token
     booking_id = booking["id"]
 
-    # Fetch authoritative booking status
+    # =================================
+    # VERIFY BOOKING STATUS
+    # =================================
+
     try:
-        response = get_booking(booking_id, token)
+
+        response = get_booking(
+            booking_id,
+            token
+        )
+
         response.raise_for_status()
 
         booking = response.json()
+
         st.session_state.booking = booking
 
     except requests.RequestException as e:
-        st.error(f"Unable to verify booking: {e}")
+
+        st.error(
+            f"Unable to verify booking: {e}"
+        )
         return
 
     status = booking["status"]
 
+    # =================================
+    # CONFIRMED TICKET
+    # =================================
+
     if status == "CONFIRMED":
+
         show_ticket(booking)
         return
 
-    if status == "PENDING_PAYMENT":
-        st.success("Seats reserved successfully!")
+    # =================================
+    # RESERVATION STATUS
+    # =================================
 
-    elif status == "CONFIRMED":
-        st.success("Booking confirmed!")
+    if status == "PENDING_PAYMENT":
+
+        st.success(
+            "Seats reserved successfully!"
+        )
 
     else:
-        st.warning(f"Booking status: {status}")
+
+        st.warning(
+            f"Booking status: {status}"
+        )
+
+    # =================================
+    # RESERVATION DETAILS
+    # =================================
 
     st.subheader("Reservation Details")
 
@@ -335,6 +320,10 @@ def display_reservation():
         f"₹{booking['amount_cents'] / 100:,.2f}"
     )
 
+    # =================================
+    # PAYMENT PROCESSING
+    # =================================
+
     if status == "PENDING_PAYMENT":
 
         st.write(
@@ -343,41 +332,67 @@ def display_reservation():
         )
 
         show_payment(booking)
-        
+
         st.button(
             "Refresh Booking Status",
             key="refresh_booking"
         )
 
+        # =============================
+        # CANCEL RESERVATION
+        # =============================
+
         if st.button("Cancel Reservation"):
 
             try:
+
                 response = cancel_booking(
                     booking_id,
                     token
                 )
 
                 if response.status_code == 200:
-                    st.session_state.booking = None
-                    st.session_state.selected_seats = []
-                    st.session_state.reservation_key = str(
-                        uuid.uuid4()
-                    )
+
+                    reset_booking_state()
 
                     st.rerun()
 
                 else:
+
                     st.error(response.text)
 
             except requests.RequestException as e:
+
                 st.error(str(e))
+
+    # =================================
+    # EXPIRED OR CANCELLED BOOKING
+    # =================================
 
     else:
 
         if st.button("Select New Seats"):
 
-            st.session_state.booking = None
-            st.session_state.selected_seats = []
-            st.session_state.reservation_key = str(uuid.uuid4())
+            reset_booking_state()
 
             st.rerun()
+
+
+# =====================================
+# RESET BOOKING SESSION STATE
+# =====================================
+
+def reset_booking_state():
+
+    st.session_state.booking = None
+
+    st.session_state.selected_seats = []
+
+    st.session_state.reservation_key = str(
+        uuid.uuid4()
+    )
+
+    st.session_state.pop(
+        "previous_reservation_selection",
+        None
+    )
